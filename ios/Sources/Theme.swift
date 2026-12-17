@@ -22,39 +22,18 @@ enum Who {
         return .me51
     }
 
-    var color: Color {
-        switch self {
-        case .me51: return .ccBlue
-        case .him55: return .ccOrange
-        case .him46: return .ccMint
-        }
-    }
+    /// 1217 她说颜色要统一：名字全用小钳的橘色，不再一人一色
+    var color: Color { .ccCrab }
 }
 
-/// 来电/通话/待机的头像：cc 是螃蟹（会晃），5.5 是橙色星星（会转）。
+/// 头像都换成小钳（官方 Clawd 样子）。active 时眨眼，不 active 不动。
 struct AvatarView: View {
     var who: Who
     var size: CGFloat = 120
-    var active: Bool = false     // 来电或通话中才动
+    var active: Bool = false
 
     var body: some View {
-        switch who {
-        case .him55:
-            SparkView(size: size, spinning: active, color: .ccOrange)
-        case .me51, .him46:
-            // 晃动从时间算（左右各 7 度，一来一回 1.1 秒）；不用 repeatForever，挂了就能停住回正
-            TimelineView(.animation(minimumInterval: nil, paused: !active)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
-                Image("CallIcon")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.ccCrab)
-                    .frame(width: size, height: size)
-                    .rotationEffect(.degrees(active ? 7 * sin(t * .pi / 0.55) : 0))
-            }
-            .frame(width: size, height: size)
-        }
+        ClawdView(size: size, mode: active ? .idle : .still)
     }
 }
 

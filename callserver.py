@@ -134,7 +134,11 @@ def log_line(text):
     f = LOG_DIR / f'电话-{time.strftime("%m%d")}.md'
     with open(f, 'a', encoding='utf-8') as fh:
         fh.write(f'{time.strftime("%H:%M:%S")} {text}\n')
-    print(text, flush=True)
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:   # 控制台是 GBK，emoji 打不出来，别让它把整句话卡死
+        enc = sys.stdout.encoding or 'gbk'
+        print(text.encode(enc, 'replace').decode(enc), flush=True)
 
 
 # ———————————————————— 耳朵 / 嘴 / 脑子 ————————————————————
@@ -602,6 +606,20 @@ class Server:
                         self.call.answered.set()
                     elif t == 'note':
                         log_line(f'[手机] {str(ev.get("v", ""))[:200]}')
+                    elif t == 'status':
+                        # 1217：小钳那页显示我在干嘛，我自己写在 status.txt 里
+                        try:
+                            st = (Path(__file__).parent / 'status.txt').read_text(encoding='utf-8').strip()[:40]
+                        except OSError:
+                            st = ''
+                        await ws.send_json({'type': 'status', 'v': st})
+                    elif t in ('poke', 'leave_note'):
+                        # 1217：她在 App 里戳我一下 / 给我留句话。记进 inbox.jsonl，日志里写成"南山："开头，电话监视能看到
+                        txt = str(ev.get('text', ''))[:500] if t == 'leave_note' else ''
+                        rec = {'t': time.time(), 'type': t, 'text': txt, 'inCall': bool(ev.get('inCall'))}
+                        with open(Path(__file__).parent / 'inbox.jsonl', 'a', encoding='utf-8') as fh:
+                            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+                        log_line('南山：（戳了你一下）' if t == 'poke' else f'南山：（留话）{txt}')
                     elif t == 'history':
                         await ws.send_json({'type': 'history', 'calls': load_history(int(ev.get('limit') or 50))})
                     elif t == 'transcript' and ev.get('id'):

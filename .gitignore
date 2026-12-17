@@ -4,3 +4,6 @@ ios/Payload/
 ios/*.ipa
 __pycache__/
 calls.jsonl
+inbox.jsonl
+status.txt
+界面/

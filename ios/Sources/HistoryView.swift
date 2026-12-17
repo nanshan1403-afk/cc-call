@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// 最近通话：谁打的、几点、多久。没接的名字红色。点开看字幕。
-struct HistoryView: View {
+/// 1217 改版：最近通话是主页的第一个标签，嵌在 MainView 里，不再是弹出来的一页。没接的名字红色，点开看字幕。
+struct HistoryList: View {
     @EnvironmentObject var mgr: CallManager
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -24,15 +23,15 @@ struct HistoryView: View {
                         }
                     }
                     .scrollContentBackground(.hidden)
+                    .refreshable { mgr.requestHistory() }
                 }
             }
-            .navigationTitle("最近通话")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: String.self) { id in TranscriptView(id: id) }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("好") { dismiss() } } }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: String.self) { id in
+                TranscriptView(id: id).toolbar(.visible, for: .navigationBar)
+            }
             .onAppear { mgr.requestHistory() }
         }
-        .preferredColorScheme(.light)
     }
 
     private var todayStat: String {

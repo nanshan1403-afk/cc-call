@@ -34,6 +34,7 @@ final class CallManager: NSObject, ObservableObject, URLSessionWebSocketDelegate
     @Published var history: [CallRecord] = []
     @Published var transcripts: [String: [Line]] = [:]
     @Published private(set) var wantConnected = false
+    @Published var myStatus = ""                 // 小钳那页显示"他在干嘛"，电脑上 status.txt 里写的
 
     private var url: URL?
     private var password = ""
@@ -141,6 +142,17 @@ final class CallManager: NSObject, ObservableObject, URLSessionWebSocketDelegate
     // MARK: - 历史
 
     func requestHistory() { sendJSON(["type": "history", "limit": 60]) }
+    func requestStatus() { sendJSON(["type": "status"]) }
+
+    /// 戳一下：电脑那头记一笔，他会知道
+    func poke() { sendJSON(["type": "poke", "inCall": inCall]) }
+
+    /// 留句话：不打电话的时候也能给他塞一句
+    func leaveNote(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        sendJSON(["type": "leave_note", "text": t])
+    }
     func requestTranscript(_ id: String) { sendJSON(["type": "transcript", "id": id]) }
 
     // MARK: - 连接
@@ -239,6 +251,7 @@ final class CallManager: NSObject, ObservableObject, URLSessionWebSocketDelegate
             reconnectDelay = 2
             set(conn: "连着")
             requestHistory()
+            requestStatus()
         case "ring":
             let name = ev["caller"] as? String ?? "cc"
             DispatchQueue.main.async {
@@ -274,6 +287,9 @@ final class CallManager: NSObject, ObservableObject, URLSessionWebSocketDelegate
                 let ls = arr.map { Line(who: $0["who"] as? String ?? "cc", text: $0["text"] as? String ?? "") }
                 DispatchQueue.main.async { self.transcripts[id] = ls }
             }
+        case "status":
+            let v = ev["v"] as? String ?? ""
+            DispatchQueue.main.async { self.myStatus = v }
         case "error":
             set(conn: ev["text"] as? String ?? "错误")
         default:

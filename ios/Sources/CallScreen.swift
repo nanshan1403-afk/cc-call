@@ -4,6 +4,7 @@ import SwiftUI
 struct CallScreen: View {
     @EnvironmentObject var mgr: CallManager
     @State private var now = Date()
+    @State private var bump = 0
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var who: Who { Who.from(name: mgr.caller) }
@@ -20,9 +21,21 @@ struct CallScreen: View {
             }
             .padding(.top, 28)
 
-            AvatarView(who: who, size: 120, active: true)
-                .padding(.top, 26)
-                .padding(.bottom, 10)
+            // 1217：来电时小钳蹦着挥钳子；接通后左右晃、冒音符。她戳一下它跳一下，电脑那头也知道
+            VStack(spacing: 4) {
+                ClawdView(size: 120, mode: mgr.ringing ? .ring : .talk, bump: bump)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard mgr.inCall else { return }
+                        bump += 1
+                        mgr.poke()
+                    }
+                Text(mgr.inCall ? "戳戳它" : " ")
+                    .font(.caption2)
+                    .foregroundStyle(Color.ccDim)
+            }
+            .padding(.top, 26)
+            .padding(.bottom, 6)
 
             BubbleList(lines: mgr.lines, who: who)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
