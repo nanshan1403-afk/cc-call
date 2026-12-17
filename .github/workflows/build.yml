@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # 1217：arm64 的苹果机排满了两次没排上，换 Intel 的
     steps:
       - uses: actions/checkout@v4
 
